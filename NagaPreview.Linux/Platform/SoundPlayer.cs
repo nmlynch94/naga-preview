@@ -82,6 +82,10 @@ internal sealed class SoundPlayer
         volume = Math.Clamp(volume, 0, 1);
         var ext = Path.GetExtension(file).ToLowerInvariant();
         bool sndfile = SndfileFormats.Contains(ext);
+        // Flatpak exposes PulseAudio, not necessarily the native PipeWire socket.
+        // Prefer paplay there; starting pw-play can succeed even when its connection fails.
+        if (sndfile && File.Exists("/.flatpak-info") && Which("paplay") is { } sandboxPa &&
+            Start(slot, sandboxPa, new[] { $"--volume={(int)Math.Round(volume * 65536)}", file })) return;
         if (sndfile && Which("pw-play") is { } pw && Start(slot, pw, new[] { $"--volume={volume:0.###}", file })) return;
         if (sndfile && Which("paplay") is { } pa && Start(slot, pa, new[] { $"--volume={(int)Math.Round(volume * 65536)}", file })) return;
         if (Which("mpv") is { } mpv && Start(slot, mpv, new[] { "--no-video", "--really-quiet", $"--volume={(int)Math.Round(volume * 100)}", file })) return;
