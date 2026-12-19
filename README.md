@@ -70,6 +70,32 @@ Start one or more EVE clients in windowed or fixed-window mode, then start Naga 
 
 It finds EVE's logs inside the Wine / Proton prefix by itself. Same features and settings as on Windows; Linux specifics and known limits are in [NagaPreview.Linux/README.md](NagaPreview.Linux/README.md).
 
+### Linux (Flatpak repository)
+
+Install the Flatpak from this fork's GPG-signed repository. Flatpak must already be installed on your system.
+
+```bash
+flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --user --if-not-exists naga-preview https://nmlynch94.github.io/naga-preview/NagaPreview.flatpakrepo
+flatpak install --user naga-preview com.nagapreview.NagaPreview
+```
+
+Launch Naga Preview from your applications menu or run:
+
+```bash
+flatpak run com.nagapreview.NagaPreview
+```
+
+Update to the latest published version:
+
+```bash
+flatpak update --user com.nagapreview.NagaPreview
+```
+
+The Flatpak supports X11 and XWayland and includes GPU access for live previews. It searches common Wine/Proton prefixes, including Steam, Lutris, Bottles and the EVE Online Flatpak. If automatic log discovery fails, open **Performance → EVE log folder → Browse…** and select the directory containing `Gamelogs` and `Chatlogs`. The portal picker can grant access to custom locations.
+
+A standalone Flatpak bundle is also available when published on [this fork's releases page](https://github.com/nmlynch94/naga-preview/releases). For automatic updates, prefer the repository installation above.
+
 ### Verifying a download
 
 Releases from v0.14.2 on are built by GitHub Actions from the tagged source, not on a personal PC. Each release page lists the checks:
