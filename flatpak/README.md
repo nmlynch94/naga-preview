@@ -15,6 +15,6 @@ flatpak run org.flatpak.Builder --user --force-clean --disable-rofiles-fuse --di
 flatpak run com.nagapreview.NagaPreview
 ```
 
-The local checkout is the application source. NuGet sources are cleared and publish uses --no-restore. The SDK supplies framework references and the bundled .NET runtime; no prebuilt Naga executable is used. The application retains network access at runtime for online features. GTK and X11 dependencies and actual offline build success still require testing.
+The local checkout is the application source. NuGet sources are cleared and publish uses --no-restore. The SDK supplies framework references and its official install.sh bundles the .NET runtime; no prebuilt Naga executable is used. The application retains network access at runtime for online features. GTK and X11 dependencies and actual offline build success still require testing.
 
 Reference: https://docs.flatpak.org/en/latest/flatpak-builder-command-reference.html
