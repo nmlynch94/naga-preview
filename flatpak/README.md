@@ -1,12 +1,20 @@
-# Experimental Flatpak
+# Offline Flatpak build
 
-Build from this checkout in Desktop Mode:
+Install prerequisites once while online:
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 flatpak install --user flathub org.flatpak.Builder
-flatpak run org.flatpak.Builder --user --force-clean --disable-rofiles-fuse --install-deps-from=flathub --install build-naga com.nagapreview.NagaPreview.yml
+flatpak run org.flatpak.Builder --user --install-deps-from=flathub --install-deps-only build-naga com.nagapreview.NagaPreview.yml
+```
+
+Then build offline from the repository root:
+
+```sh
+flatpak run org.flatpak.Builder --user --force-clean --disable-rofiles-fuse --disable-download --disable-updates --install build-naga com.nagapreview.NagaPreview.yml
 flatpak run com.nagapreview.NagaPreview
 ```
 
-The manifest compiles local source and bundles .NET. No Wine or EVE installation is included. EVE Flatpak prefix access is read-only. Select the EVE logs directory manually in Performance if detection fails. SDK extension availability, GTK dependencies, X11 capture and Game Mode are unverified.
+The local checkout is the application source. NuGet sources are cleared and publish uses --no-restore. The SDK supplies framework references and the bundled .NET runtime; no prebuilt Naga executable is used. The application retains network access at runtime for online features. GTK and X11 dependencies and actual offline build success still require testing.
+
+Reference: https://docs.flatpak.org/en/latest/flatpak-builder-command-reference.html
