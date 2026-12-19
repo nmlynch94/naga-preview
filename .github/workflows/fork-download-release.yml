@@ -1,0 +1,77 @@
+name: Download release
+on:
+  push:
+    branches: [flatpak]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet publish NagaPreview/NagaPreview.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o dist/windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/windows/NagaPreview.exe
+          if-no-files-found: error
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: bash build-linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/NagaPreview-*-linux-x64.tar.gz
+          if-no-files-found: error
+  flatpak:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak-builder --user --install-deps-from=flathub --install-deps-only build-naga com.nagapreview.NagaPreview.yml
+          flatpak-builder --user --force-clean --disable-rofiles-fuse --disable-download --disable-updates --default-branch=stable --repo=repo build-naga com.nagapreview.NagaPreview.yml
+          flatpak build-bundle repo NagaPreview-x86_64.flatpak com.nagapreview.NagaPreview stable
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak
+          path: NagaPreview-x86_64.flatpak
+          if-no-files-found: error
+  release:
+    needs: [windows, linux, flatpak]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Publish complete release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/.*Version = "\(.*\)".*/\1/p' NagaPreview/Services/AppInfo.cs)"
+          test -n "$version"
+          tag="v${version}-build.${GITHUB_RUN_NUMBER}"
+          test -f release-assets/NagaPreview.exe
+          test -f release-assets/NagaPreview-x86_64.flatpak
+          compgen -G 'release-assets/NagaPreview-*-linux-x64.tar.gz' >/dev/null
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" release-assets/* --clobber
+          else
+            gh release create "$tag" release-assets/* --target "$GITHUB_SHA" --title "Naga Preview $tag" --generate-notes
+          fi
