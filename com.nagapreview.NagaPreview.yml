@@ -11,7 +11,20 @@ finish-args:
   - --share=ipc
   - --socket=pulseaudio
   - --share=network
+  # Read-only access to common EVE Wine/Proton installations.
+  - --filesystem=~/.wine:ro
+  - --filesystem=~/Games:ro
+  - --filesystem=~/.local/share/lutris/prefixes:ro
+  - --filesystem=~/.local/share/bottles/bottles:ro
+  - --filesystem=~/.local/share/wineprefixes:ro
+  - --filesystem=~/.steam:ro
+  - --filesystem=~/.local/share/Steam:ro
+  - --filesystem=~/snap/steam/common/.local/share/Steam:ro
+  - --filesystem=~/.var/app/com.valvesoftware.Steam/.local/share/Steam:ro
+  - --filesystem=~/.var/app/com.usebottles.bottles/data/bottles/bottles:ro
   - --filesystem=~/.var/app/com.eveonline.EveOnline/data/staging_prefix:ro
+  - --filesystem=xdg-documents:ro
+  - --env=GTK_USE_PORTAL=1
 modules:
   - name: naga-preview
     buildsystem: simple

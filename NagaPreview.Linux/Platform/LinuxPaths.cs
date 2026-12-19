@@ -79,7 +79,12 @@ internal static class LinuxPaths
         foreach (var library in libraries.Distinct(StringComparer.Ordinal))
             yield return Path.Combine(library, "steamapps", "compatdata", "8500", "pfx");   // 8500 = EVE Online on Steam
 
-        yield return Environment.GetEnvironmentVariable("WINEPREFIX") ?? Path.Combine(Home, ".wine");
+        var customPrefix = Environment.GetEnvironmentVariable("WINEPREFIX");
+        if (!string.IsNullOrWhiteSpace(customPrefix)) yield return customPrefix;
+        var compatData = Environment.GetEnvironmentVariable("STEAM_COMPAT_DATA_PATH");
+        if (!string.IsNullOrWhiteSpace(compatData)) yield return Path.Combine(compatData, "pfx");
+        yield return Path.Combine(Home, ".wine");
+        yield return Path.Combine(Home, ".var", "app", "com.eveonline.EveOnline", "data", "staging_prefix");
         foreach (var parent in new[]
                  {
                      Path.Combine(Home, "Games"), Path.Combine(Home, ".local", "share", "lutris", "prefixes"),
