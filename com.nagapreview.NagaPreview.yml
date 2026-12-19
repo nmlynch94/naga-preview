@@ -20,15 +20,16 @@ modules:
         DOTNET_CLI_HOME: /run/build/naga-preview
         DOTNET_CLI_TELEMETRY_OPTOUT: '1'
     build-commands:
-      - dotnet publish NagaPreview.Linux/NagaPreview.Linux.csproj -c Release --self-contained false -p:UseAppHost=false -o /app/opt/naga-preview
+      - dotnet restore NagaPreview.Linux/NagaPreview.Linux.csproj --configfile flatpak/NuGet.Config -p:NuGetAudit=false -p:SelfContained=false -p:UseAppHost=false
+      - dotnet publish NagaPreview.Linux/NagaPreview.Linux.csproj -c Release --no-restore --self-contained false -p:UseAppHost=false -o /app/opt/naga-preview
       - |
-        sdk_root=/usr/lib/sdk/dotnet10
         dotnet_path="$(readlink -f "$(command -v dotnet)")"
         dotnet_root="$(dirname "$dotnet_path")"
         test -x "$dotnet_root/dotnet"
         mkdir -p /app/lib/naga-dotnet
         cp -a "$dotnet_root/dotnet" "$dotnet_root/host" "$dotnet_root/shared" /app/lib/naga-dotnet/
         test -x /app/lib/naga-dotnet/dotnet
+        /app/lib/naga-dotnet/dotnet --list-runtimes
       - install -Dm755 flatpak/naga-preview /app/bin/naga-preview
       - install -Dm644 flatpak/com.nagapreview.NagaPreview.desktop /app/share/applications/com.nagapreview.NagaPreview.desktop
       - install -Dm644 flatpak/com.nagapreview.NagaPreview.metainfo.xml /app/share/metainfo/com.nagapreview.NagaPreview.metainfo.xml
@@ -41,3 +42,5 @@ modules:
           - .flatpak-builder
           - build-naga
           - repo
+          - NagaPreview.Linux/bin
+          - NagaPreview.Linux/obj
