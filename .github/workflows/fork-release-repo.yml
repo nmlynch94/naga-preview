@@ -1,0 +1,48 @@
+name: Publish Flatpak repository
+on:
+  push:
+    branches: [flatpak]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: naga-flatpak-repository
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import signing key
+        uses: crazy-max/ghaction-import-gpg@v7
+        id: gpg
+        with:
+          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.GPG_PASSPHRASE }}
+      - name: Install prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder ostree
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak-builder --user --install-deps-from=flathub --install-deps-only build-naga com.nagapreview.NagaPreview.yml
+      - name: Build and sign repository offline
+        env:
+          KEY: ${{ steps.gpg.outputs.fingerprint }}
+        run: |
+          test -n "$KEY"
+          flatpak-builder --user --force-clean --disable-rofiles-fuse --disable-download --disable-updates --default-branch=stable --gpg-sign="$KEY" --repo=repo build-naga com.nagapreview.NagaPreview.yml
+          flatpak build-update-repo --gpg-sign="$KEY" --title="Naga Preview" --generate-static-deltas --default-branch=stable --prune repo
+          gpg --export "$KEY" | base64 -w0 > "$RUNNER_TEMP/public-key"
+          printf '[Flatpak Repo]\nTitle=Naga Preview\nUrl=https://nmlynch94.github.io/naga-preview/\nHomepage=https://github.com/nmlynch94/naga-preview\nDefaultBranch=stable\nGPGKey=%s\n' "$(cat "$RUNNER_TEMP/public-key")" > repo/NagaPreview.flatpakrepo
+          touch repo/.nojekyll
+      - name: Publish repository snapshot
+        run: |
+          cd repo
+          git init -b flatpak-repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish Naga Preview Flatpak repository"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:flatpak-repo
+        env:
+          GH_TOKEN: ${{ github.token }}
